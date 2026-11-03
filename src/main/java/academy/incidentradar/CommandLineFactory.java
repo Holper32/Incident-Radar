@@ -9,19 +9,17 @@ public class CommandLineFactory {
 
     public static CommandLine create() {
         return new CommandLine(new IncidentRadarCommand())
-
-            .setParameterExceptionHandler((ex, args) -> {
-                LOG.error("Ошибка аргументов: {}", ex.getMessage());
-                return 2;
-            })
-
-            .setExecutionExceptionHandler((ex, commandLine, parseResult) -> {
-                if (ex instanceof UserInputException) {
-                    LOG.error("Ошибка валидации: {}", ex.getMessage());
+                .setParameterExceptionHandler((ex, args) -> {
+                    LOG.error("Ошибка аргументов: {}", ex.getMessage());
                     return 2;
-                }
-                LOG.error("Непредвиденная системная ошибка", ex);
-                return 1;
-            });
+                })
+                .setExecutionExceptionHandler((ex, commandLine, parseResult) -> {
+                    if (ex instanceof UserInputException) {
+                        LOG.error("Ошибка валидации: {}", ex.getMessage());
+                        return 2;
+                    }
+                    LOG.error("Непредвиденная системная ошибка", ex);
+                    return 1;
+                });
     }
 }

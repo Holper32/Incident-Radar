@@ -1,49 +1,35 @@
 package academy.incidentradar;
 
-import picocli.CommandLine.Command;
-import picocli.CommandLine.Option;
-
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.concurrent.Callable;
 import java.util.stream.Stream;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
 
-@Command(
-    name = "incident-radar",
-    description = "CLI-утилита для анализа NGINX-логов",
-    mixinStandardHelpOptions = true
-)
+@Command(name = "incident-radar", description = "CLI-утилита для анализа NGINX-логов", mixinStandardHelpOptions = true)
 public class IncidentRadarCommand implements Callable<Integer> {
 
     @Option(
-        names = {"-p", "--path"},
-        required = true,
-        description = "Файл, glob-маска или URL"
-    )
+            names = {"-p", "--path"},
+            required = true,
+            description = "Файл, glob-маска или URL")
     private String path;
 
     @Option(
-        names = {"-f", "--output-format"},
-        description = "Формат вывода отчёта: json или markdown"
-    )
+            names = {"-f", "--output-format"},
+            description = "Формат вывода отчёта: json или markdown")
     private OutputFormat outputFormat;
 
     @Option(
-        names = {"-o", "--output-path"},
-        description = "Путь для сохранения отчёта"
-    )
+            names = {"-o", "--output-path"},
+            description = "Путь для сохранения отчёта")
     private Path outputPath;
 
-    @Option(
-        names = "--from",
-        description = "Начало периода (например 2026-10-01)"
-    )
+    @Option(names = "--from", description = "Начало периода (например 2026-10-01)")
     private LocalDate from;
 
-    @Option(
-        names = "--to",
-        description = "Конец периода (например 2026-10-31)"
-    )
+    @Option(names = "--to", description = "Конец периода (например 2026-10-31)")
     private LocalDate to;
 
     public String getPath() {
@@ -70,30 +56,30 @@ public class IncidentRadarCommand implements Callable<Integer> {
     public Integer call() throws Exception {
         validateArguments();
 
-        LogReader logReader=new LogReader();
+        LogReader logReader = new LogReader();
 
-        try(Stream<String> lines=logReader.readLogs(path)) {
-            lines.forEach(line->{});
+        try (Stream<String> lines = logReader.readLogs(path)) {
+            lines.forEach(line -> {});
         }
         return 0;
     }
 
-    public void validateArguments(){
+    public void validateArguments() {
         if (from != null && to != null && !from.isBefore(to)) {
             throw new UserInputException("Параметр --from должен быть строго меньше --to");
         }
 
         if (outputFormat != null && outputPath != null) {
             String fileName = outputPath.getFileName().toString().toLowerCase();
-            boolean isValid = switch (outputFormat) {
-                case MARKDOWN -> fileName.endsWith(".md") || fileName.endsWith(".markdown");
-                case JSON -> fileName.endsWith(".json");
-            };
+            boolean isValid =
+                    switch (outputFormat) {
+                        case MARKDOWN -> fileName.endsWith(".md") || fileName.endsWith(".markdown");
+                        case JSON -> fileName.endsWith(".json");
+                    };
 
             if (!isValid) {
                 throw new UserInputException(
-                    "Расширение файла " + fileName + " не соответствует формату " + outputFormat
-                );
+                        "Расширение файла " + fileName + " не соответствует формату " + outputFormat);
             }
         }
     }

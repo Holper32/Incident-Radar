@@ -4,4 +4,3 @@ public enum OutputFormat {
     MARKDOWN,
     JSON
 }
-

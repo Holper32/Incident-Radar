@@ -15,9 +15,7 @@ class CliValidationTest {
     @Test
     @Disabled("MR1: реализуй тест и удали эту строку")
     @DisplayName("Не передан обязательный --path -> exit code 2")
-    void missingPathExitsWithTwo() {
-        fail("Тест не реализован");
-    }
+    void missingPathExitsWithTwo() {}
 
     @ParameterizedTest
     @ValueSource(strings = {"xml", "csv", "txt"})

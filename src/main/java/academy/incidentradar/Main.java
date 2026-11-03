@@ -2,7 +2,6 @@ package academy.incidentradar;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import picocli.CommandLine;
 
 /** Точка входа в Incident Radar. */
 public final class Main {
@@ -14,7 +13,7 @@ public final class Main {
     public static void main(String[] args) {
         LOG.debug("Аргументы запуска: {}", String.join(" ", args));
 
-        int exitCode=CommandLineFactory.create().execute(args);
+        int exitCode = CommandLineFactory.create().execute(args);
 
         System.exit(exitCode);
     }

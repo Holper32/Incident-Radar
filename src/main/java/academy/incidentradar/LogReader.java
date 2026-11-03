@@ -30,34 +30,30 @@ public class LogReader {
         return readFromFile(Paths.get(path));
     }
 
-    private Stream<String> readFromUrl(String Url){
+    private Stream<String> readFromUrl(String Url) {
         try {
-            HttpRequest httpRequest=HttpRequest.newBuilder()
-                .uri(URI.create(Url))
-                .GET()
-                .build();
-            HttpResponse<Stream<String>> httpResponse=httpClient.send(httpRequest,HttpResponse.BodyHandlers.ofLines());
-            if(httpResponse.statusCode() != 200) {
+            HttpRequest httpRequest =
+                    HttpRequest.newBuilder().uri(URI.create(Url)).GET().build();
+            HttpResponse<Stream<String>> httpResponse =
+                    httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofLines());
+            if (httpResponse.statusCode() != 200) {
                 throw new UserInputException("URL вернул статус: " + httpResponse.statusCode());
             }
             return httpResponse.body();
-        }catch (InterruptedException e) {
+        } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Запрос к URL был прерван", e);
         } catch (IOException e) {
             throw new UserInputException("Не удалось подключиться к URL: " + e.getMessage());
         }
-
     }
 
-    //глобмаски
-    private Stream<String> readFromGlobMask(String globPath){
-        Path dir=resolveRoot(globPath);
-        PathMatcher pathMatcher= FileSystems.getDefault().getPathMatcher("glob:"+globPath);
+    // глобмаски
+    private Stream<String> readFromGlobMask(String globPath) {
+        Path dir = resolveRoot(globPath);
+        PathMatcher pathMatcher = FileSystems.getDefault().getPathMatcher("glob:" + globPath);
         try {
-            List<Path> files=Files.walk(dir)
-                .filter(pathMatcher::matches)
-                .toList();
+            List<Path> files = Files.walk(dir).filter(pathMatcher::matches).toList();
             if (files.isEmpty()) {
                 throw new UserInputException("По маске не найдено ни одного подходящего файла: " + globPath);
             }
@@ -67,16 +63,16 @@ public class LogReader {
         }
     }
 
-    //чтение из файла
-    private Stream<String> readFromFile(Path file)  {
-        if (!Files.exists(file)){
-            throw new UserInputException("файл не найден: "+ file);
+    // чтение из файла
+    private Stream<String> readFromFile(Path file) {
+        if (!Files.exists(file)) {
+            throw new UserInputException("файл не найден: " + file);
         }
         validateExtension(file);
         try {
             return Files.lines(file);
         } catch (IOException e) {
-            throw new RuntimeException("ошибка чтения файла: "+ e);
+            throw new RuntimeException("ошибка чтения файла: " + e);
         }
     }
 
@@ -88,12 +84,13 @@ public class LogReader {
         return path.contains("*") || path.contains("?");
     }
 
-    private void validateExtension(Path file){
-        String name=file.getFileName().toString();
-        if(!name.endsWith(".txt") || !name.endsWith(".log")){
-            throw new UserInputException("Такое расширение файла не поддерживается: " +file);
+    private void validateExtension(Path file) {
+        String name = file.getFileName().toString();
+        if (!name.endsWith(".txt") || !name.endsWith(".log")) {
+            throw new UserInputException("Такое расширение файла не поддерживается: " + file);
         }
     }
+
     private Path resolveRoot(String globPattern) {
         int firstWildcard = -1;
         for (int i = 0; i < globPattern.length(); i++) {
