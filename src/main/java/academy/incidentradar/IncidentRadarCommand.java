@@ -3,7 +3,6 @@ package academy.incidentradar;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.concurrent.Callable;
-import java.util.stream.Stream;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
@@ -32,6 +31,9 @@ public class IncidentRadarCommand implements Callable<Integer> {
     @Option(names = "--to", description = "Конец периода (например 2026-10-31)")
     private LocalDate to;
 
+    @SuppressWarnings("NullAway")
+    public IncidentRadarCommand() {}
+
     public String getPath() {
         return path;
     }
@@ -58,9 +60,7 @@ public class IncidentRadarCommand implements Callable<Integer> {
 
         LogReader logReader = new LogReader();
 
-        try (Stream<String> lines = logReader.readLogs(path)) {
-            lines.forEach(line -> {});
-        }
+        logReader.readLogs(path, line -> {});
         return 0;
     }
 

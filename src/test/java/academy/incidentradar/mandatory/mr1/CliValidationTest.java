@@ -1,10 +1,12 @@
 package academy.incidentradar.mandatory.mr1;
 
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.jupiter.api.Disabled;
+import academy.incidentradar.CommandLineFactory;
+import java.nio.file.Path;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -13,36 +15,41 @@ import org.junit.jupiter.params.provider.ValueSource;
 class CliValidationTest {
 
     @Test
-    @Disabled("MR1: реализуй тест и удали эту строку")
     @DisplayName("Не передан обязательный --path -> exit code 2")
-    void missingPathExitsWithTwo() {}
+    void missingPathExitsWithTwo() {
+        int exitCode = CommandLineFactory.create().execute();
+        assertEquals(2, exitCode);
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"xml", "csv", "txt"})
-    @Disabled("MR1: реализуй тест и удали эту строку")
     @DisplayName("Неподдерживаемый --output-format \"{0}\" -> exit code 2")
     void unsupportedOutputFormatExitsWithTwo(String format) {
-        fail("Тест не реализован");
+        int exitCode = CommandLineFactory.create().execute("--path", "dummy.log", "--output-format", format);
+        assertEquals(2, exitCode);
     }
 
     @Test
-    @Disabled("MR1: реализуй тест и удали эту строку")
     @DisplayName("--from больше или равен --to -> exit code 2")
     void fromNotBeforeToExitsWithTwo() {
-        fail("Тест не реализован");
+        int exitCode = CommandLineFactory.create()
+                .execute("--path", "dummy.log", "--from", "2025-03-10", "--to", "2025-03-01");
+        assertEquals(2, exitCode);
     }
 
     @Test
-    @Disabled("MR1: реализуй тест и удали эту строку")
     @DisplayName("Несуществующий локальный файл -> exit code 2")
     void missingLocalFileExitsWithTwo() {
-        fail("Тест не реализован");
+        int exitCode = CommandLineFactory.create().execute("--path", "non_existing_file_path_12345.log");
+        assertEquals(2, exitCode);
     }
 
     @Test
-    @Disabled("MR1: реализуй тест и удали эту строку")
     @DisplayName("Расширение файла отчёта не соответствует формату -> exit code 2")
-    void outputExtensionMismatchExitsWithTwo() {
-        fail("Тест не реализован");
+    void outputExtensionMismatchExitsWithTwo(@TempDir Path tempDir) {
+        Path reportFile = tempDir.resolve("report.json");
+        int exitCode = CommandLineFactory.create()
+                .execute("--path", "dummy.log", "--output-format", "markdown", "--output-path", reportFile.toString());
+        assertEquals(2, exitCode);
     }
 }

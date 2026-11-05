@@ -4,7 +4,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import picocli.CommandLine;
 
-public class CommandLineFactory {
+public final class CommandLineFactory {
+    private CommandLineFactory() {}
+
     private static final Logger LOG = LoggerFactory.getLogger(CommandLineFactory.class);
 
     public static CommandLine create() {
