@@ -7,7 +7,7 @@ public record LogRecord(
         String remoteUser,
         OffsetDateTime timeLocal,
         String requestMethod,
-        String requestUri,
+        String requestResource,
         String httpProtocol,
         int status,
         long bodyBytesSent,
