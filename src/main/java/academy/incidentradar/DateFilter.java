@@ -3,11 +3,11 @@ package academy.incidentradar;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
-public class DataFilter {
-    private LocalDate to;
+public class DateFilter {
     private LocalDate from;
+    private LocalDate to;
 
-    public DataFilter(LocalDate to, LocalDate from) {
+    public DateFilter(LocalDate from, LocalDate to) {
         this.to = to;
         this.from = from;
     }

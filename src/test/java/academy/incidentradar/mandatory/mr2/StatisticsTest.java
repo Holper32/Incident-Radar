@@ -1,8 +1,19 @@
 package academy.incidentradar.mandatory.mr2;
 
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.jupiter.api.Disabled;
+import academy.incidentradar.LogParser;
+import academy.incidentradar.LogRecord;
+import academy.incidentradar.LogStatistics;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -10,38 +21,97 @@ import org.junit.jupiter.api.Test;
 @DisplayName("MR2. Статистика")
 class StatisticsTest {
 
-    @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
-    @DisplayName("Распределение кодов: 200,200,404,500,500,500 -> 200:2, 404:1, 500:3")
-    void responseCodesAreCounted() {
-        fail("Тест не реализован");
+    private LogRecord createDummyRecord(String resource, long bytes) {
+        return new LogRecord(
+                "127.0.0.1",
+                "-",
+                OffsetDateTime.now(Clock.system(ZoneId.systemDefault())),
+                "GET",
+                resource,
+                "HTTP/1.1",
+                200,
+                bytes,
+                "-",
+                "-");
     }
 
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
+    @DisplayName("Распределение кодов: 200,200,404,500,500,500 -> 200:2, 404:1, 500:3")
+    void responseCodesAreCounted() throws IOException {
+        LogParser parser = new LogParser();
+        LogStatistics stats = new LogStatistics();
+
+        try (Stream<String> lines = Files.lines(Path.of("samples/logs/reference-codes.log"))) {
+            lines.map(parser::parseLine).flatMap(Optional::stream).forEach(stats::processRecord);
+        }
+        Map<Integer, Long> codes = stats.getResponseCodes();
+        assertEquals(2L, codes.get(200));
+        assertEquals(1L, codes.get(404));
+        assertEquals(3L, codes.get(500));
+    }
+
+    @Test
     @DisplayName("Top-10 ресурсов отсортирован по убыванию количества")
     void topResourcesAreSortedDescending() {
-        fail("Тест не реализован");
+        LogStatistics stats = new LogStatistics();
+
+        for (int i = 0; i < 3; i++) {
+            stats.processRecord(createDummyRecord("/res_1", 100));
+        }
+
+        for (int i = 0; i < 5; i++) {
+            stats.processRecord(createDummyRecord("/res_2", 100));
+        }
+
+        stats.processRecord(createDummyRecord("/res_3", 100));
+
+        var top = stats.getTopResources(10);
+
+        assertEquals("/res_2", top.get(0).getKey());
+        assertEquals(5L, top.get(0).getValue());
+
+        assertEquals("/res_1", top.get(1).getKey());
+        assertEquals(3L, top.get(1).getValue());
+
+        assertEquals("/res_3", top.get(2).getKey());
+        assertEquals(1L, top.get(2).getValue());
     }
 
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
     @DisplayName("Размеры 100..500: average 300, max 500, p95 500")
-    void responseSizeStatistics() {
-        fail("Тест не реализован");
+    void responseSizeStatistics() throws IOException {
+        LogParser parser = new LogParser();
+        LogStatistics stats = new LogStatistics();
+
+        try (Stream<String> lines = Files.lines(Path.of("samples/logs/reference-sizes.log"))) {
+            lines.map(parser::parseLine).flatMap(Optional::stream).forEach(stats::processRecord);
+        }
+
+        assertEquals(300.0, stats.getAverageResponseSize(), 0.001);
+        assertEquals(500L, stats.getMaxResponseSize());
+        assertEquals(500L, stats.getP95ResponseSize());
     }
 
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
     @DisplayName("Дробные значения округляются до 2 знаков после запятой")
     void fractionalValuesAreRoundedToTwoDecimals() {
-        fail("Тест не реализован");
+        LogStatistics stats = new LogStatistics();
+        stats.processRecord(createDummyRecord("/test", 100));
+        stats.processRecord(createDummyRecord("/test", 101));
+
+        assertEquals(100.5, stats.getAverageResponseSize(), 0.001);
+
+        stats.processRecord(createDummyRecord("/test", 100));
+        assertEquals(100.33, stats.getAverageResponseSize(), 0.001);
     }
 
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
     @DisplayName("Выбранный метод расчёта p95 зафиксирован и воспроизводим")
     void p95MethodIsDocumentedAndStable() {
-        fail("Тест не реализован");
+        LogStatistics stats = new LogStatistics();
+        for (int i = 1; i <= 100; i++) {
+            stats.processRecord(createDummyRecord("/test", i));
+        }
+        assertEquals(95L, stats.getP95ResponseSize());
     }
 }

@@ -1,8 +1,13 @@
 package academy.incidentradar.mandatory.mr2;
 
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Disabled;
+import academy.incidentradar.LogParser;
+import academy.incidentradar.LogRecord;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -10,24 +15,48 @@ import org.junit.jupiter.api.Test;
 @DisplayName("MR2. Парсер строки лога")
 class LogParsingTest {
 
+    private static final String REFERENCE_LINE = "93.180.71.3 - - [17/May/2015:08:05:32 +0000] "
+            + "\"GET /downloads/product_1 HTTP/1.1\" 304 0 \"-\" \"Debian APT-HTTP/1.3\"";
+
+    private final LogParser parser = new LogParser();
+
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
     @DisplayName("Эталонная строка разбирается на корректные поля")
     void referenceLineIsParsedCorrectly() {
-        fail("Тест не реализован");
+        Optional<LogRecord> parsed = parser.parseLine(REFERENCE_LINE);
+
+        assertTrue(parsed.isPresent());
+        LogRecord record = parsed.get();
+
+        assertEquals("93.180.71.3", record.remoteAddr());
+        assertEquals("-", record.remoteUser());
+        assertEquals(OffsetDateTime.of(2015, 5, 17, 8, 5, 32, 0, ZoneOffset.UTC), record.timeLocal());
+        assertEquals("GET", record.requestMethod());
+        assertEquals("/downloads/product_1", record.requestResource());
+        assertEquals("HTTP/1.1", record.httpProtocol());
+        assertEquals(304, record.status());
+        assertEquals(0L, record.bodyBytesSent());
+        assertEquals("-", record.httpReferer());
+        assertEquals("Debian APT-HTTP/1.3", record.httpUserAgent());
     }
 
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
     @DisplayName("Метод, ресурс и протокол разбираются в три отдельных поля")
     void requestIsSplitIntoThreeFields() {
-        fail("Тест не реализован");
+        Optional<LogRecord> parsed = parser.parseLine(REFERENCE_LINE);
+
+        assertTrue(parsed.isPresent());
+        LogRecord record = parsed.get();
+
+        assertEquals("GET", record.requestMethod());
+        assertEquals("/downloads/product_1", record.requestResource());
+        assertEquals("HTTP/1.1", record.httpProtocol());
     }
 
     @Test
-    @Disabled("MR2: реализуй тест и удали эту строку")
     @DisplayName("Битая строка пропускается с warning'ом, программа не падает")
     void malformedLineIsSkippedWithWarning() {
-        fail("Тест не реализован");
+        Optional<LogRecord> parsed = parser.parseLine("INVALID_LOG_ENTRY_NOT_MATCHING_FORMAT");
+        assertTrue(parsed.isEmpty());
     }
 }
