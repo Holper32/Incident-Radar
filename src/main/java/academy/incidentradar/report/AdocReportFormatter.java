@@ -1,5 +1,6 @@
-package academy.incidentradar;
+package academy.incidentradar.report;
 
+import academy.incidentradar.model.AnalysisReport;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.TextStyle;

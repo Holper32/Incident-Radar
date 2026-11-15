@@ -1,5 +1,6 @@
-package academy.incidentradar;
+package academy.incidentradar.io;
 
+import academy.incidentradar.exception.UserInputException;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;

@@ -1,5 +1,6 @@
-package academy.incidentradar;
+package academy.incidentradar.service;
 
+import academy.incidentradar.model.LogRecord;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;

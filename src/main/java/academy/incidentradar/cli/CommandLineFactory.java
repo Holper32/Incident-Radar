@@ -1,5 +1,6 @@
-package academy.incidentradar;
+package academy.incidentradar.cli;
 
+import academy.incidentradar.exception.UserInputException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import picocli.CommandLine;

@@ -1,5 +1,6 @@
-package academy.incidentradar;
+package academy.incidentradar.model;
 
+import academy.incidentradar.service.LogStatistics;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Collections;

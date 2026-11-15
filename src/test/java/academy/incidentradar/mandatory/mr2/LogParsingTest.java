@@ -3,8 +3,8 @@ package academy.incidentradar.mandatory.mr2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import academy.incidentradar.LogParser;
-import academy.incidentradar.LogRecord;
+import academy.incidentradar.model.LogRecord;
+import academy.incidentradar.service.LogParser;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;

@@ -3,7 +3,7 @@ package academy.incidentradar.mandatory.mr2;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import academy.incidentradar.DateFilter;
+import academy.incidentradar.service.DateFilter;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;

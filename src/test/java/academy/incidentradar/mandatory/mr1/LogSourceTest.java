@@ -2,7 +2,7 @@ package academy.incidentradar.mandatory.mr1;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import academy.incidentradar.CommandLineFactory;
+import academy.incidentradar.cli.CommandLineFactory;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.OutputStream;

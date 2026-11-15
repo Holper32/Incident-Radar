@@ -1,4 +1,4 @@
-package academy.incidentradar;
+package academy.incidentradar.report;
 
 import java.util.Map;
 

@@ -1,5 +1,7 @@
-package academy.incidentradar;
+package academy.incidentradar.io;
 
+import academy.incidentradar.exception.UserInputException;
+import academy.incidentradar.report.OutputFormat;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

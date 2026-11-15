@@ -1,5 +1,9 @@
-package academy.incidentradar;
+package academy.incidentradar.service;
 
+import academy.incidentradar.io.LogReader;
+import academy.incidentradar.model.AnalysisReport;
+import academy.incidentradar.model.AnalysisRequest;
+import academy.incidentradar.model.LogRecord;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

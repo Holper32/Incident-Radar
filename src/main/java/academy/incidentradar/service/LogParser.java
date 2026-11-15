@@ -1,5 +1,6 @@
-package academy.incidentradar;
+package academy.incidentradar.service;
 
+import academy.incidentradar.model.LogRecord;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;

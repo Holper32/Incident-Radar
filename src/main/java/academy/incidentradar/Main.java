@@ -1,5 +1,6 @@
 package academy.incidentradar;
 
+import academy.incidentradar.cli.CommandLineFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

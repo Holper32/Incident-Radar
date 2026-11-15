@@ -1,4 +1,4 @@
-package academy.incidentradar;
+package academy.incidentradar.service;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
