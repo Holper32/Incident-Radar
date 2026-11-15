@@ -2,37 +2,33 @@ package academy.incidentradar;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.DayOfWeek;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
+import java.util.TreeSet;
 
 public class LogStatistics {
 
     private static final double P95_QUANTILE = 0.95;
-    private static final double PERCENT_MULTIPLIER = 100.0;
     private static final int DECIMAL_SCALE = 2;
     private static final int INITIAL_CAPACITY = 1024;
-    private static final int HOURS_IN_DAY = 24;
-    private static final int ERROR_STATUS_MIN = 400;
 
     private long totalRequests;
     private long totalBytes;
     private long maxBytes;
-    private long errorRequests;
 
     private long[] responseSizes = new long[INITIAL_CAPACITY];
     private int sizesCount;
 
     private final Map<Integer, Long> responseCodes = new HashMap<>();
     private final Map<String, Long> resourceRequests = new HashMap<>();
-    private final Map<String, Long> methodCounts = new HashMap<>();
-    private final Set<String> uniqueIps = new HashSet<>();
-    private final long[] hourlyCounts = new long[HOURS_IN_DAY];
+    private final Set<String> uniqueProtocols = new TreeSet<>();
+    private final Map<DayOfWeek, Long> dayOfWeekCounts = new EnumMap<>(DayOfWeek.class);
 
     public void processRecord(LogRecord record) {
         totalRequests++;
@@ -44,16 +40,10 @@ public class LogStatistics {
         }
         appendResponseSize(bytes);
 
-        int status = record.status();
-        responseCodes.merge(status, 1L, Long::sum);
-        if (status >= ERROR_STATUS_MIN) {
-            errorRequests++;
-        }
-
+        responseCodes.merge(record.status(), 1L, Long::sum);
         resourceRequests.merge(record.requestResource(), 1L, Long::sum);
-        methodCounts.merge(record.requestMethod(), 1L, Long::sum);
-        uniqueIps.add(record.remoteAddr());
-        hourlyCounts[record.timeLocal().getHour()]++;
+        uniqueProtocols.add(record.httpProtocol());
+        dayOfWeekCounts.merge(record.timeLocal().getDayOfWeek(), 1L, Long::sum);
     }
 
     private void appendResponseSize(long value) {
@@ -71,11 +61,11 @@ public class LogStatistics {
         return Collections.unmodifiableMap(responseCodes);
     }
 
-    public List<Map.Entry<String,Long>> getTopResources(int limit) {
+    public List<Map.Entry<String, Long>> getTopResources(int limit) {
         return resourceRequests.entrySet().stream()
-            .sorted((e1, e2) -> Long.compare(e2.getValue(), e1.getValue()))
-            .limit(limit)
-            .toList();
+                .sorted((e1, e2) -> Long.compare(e2.getValue(), e1.getValue()))
+                .limit(limit)
+                .toList();
     }
 
     public double getAverageResponseSize() {
@@ -83,9 +73,7 @@ public class LogStatistics {
             return 0.0;
         }
         double avg = (double) totalBytes / totalRequests;
-        return BigDecimal.valueOf(avg)
-            .setScale(DECIMAL_SCALE, RoundingMode.HALF_UP)
-            .doubleValue();
+        return roundTwoDecimals(avg);
     }
 
     public long getMaxResponseSize() {
@@ -110,31 +98,20 @@ public class LogStatistics {
         return sorted[index];
     }
 
-    public Map<String, Long> getHttpMethods() {
-        return Collections.unmodifiableMap(methodCounts);
+    public List<String> getUniqueProtocols() {
+        return List.copyOf(uniqueProtocols);
     }
 
-    public long getUniqueIpsCount() {
-        return uniqueIps.size();
-    }
-
-    public double getErrorRatePercent() {
-        if (totalRequests == 0) {
-            return 0.0;
+    public Map<DayOfWeek, Long> getRequestsPerDayOfWeek() {
+        if (dayOfWeekCounts.isEmpty()) {
+            return Map.of();
         }
-        double rate = (double) errorRequests * PERCENT_MULTIPLIER / totalRequests;
-        return BigDecimal.valueOf(rate)
-            .setScale(DECIMAL_SCALE, RoundingMode.HALF_UP)
-            .doubleValue();
+        return Collections.unmodifiableMap(new EnumMap<>(dayOfWeekCounts));
     }
 
-    public Map<Integer, Long> getRequestsPerHour() {
-        Map<Integer, Long> result = new TreeMap<>();
-        for (int hour = 0; hour < HOURS_IN_DAY; hour++) {
-            if (hourlyCounts[hour] > 0) {
-                result.put(hour, hourlyCounts[hour]);
-            }
-        }
-        return Collections.unmodifiableMap(result);
+    public static double roundTwoDecimals(double value) {
+        return BigDecimal.valueOf(value)
+                .setScale(DECIMAL_SCALE, RoundingMode.HALF_UP)
+                .doubleValue();
     }
 }

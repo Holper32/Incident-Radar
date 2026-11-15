@@ -23,6 +23,15 @@ public enum OutputFormat {
         return fileExtension;
     }
 
+    public boolean matchesExtension(String fileName) {
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        return switch (this) {
+            case MARKDOWN -> lower.endsWith(".md") || lower.endsWith(".markdown");
+            case JSON -> lower.endsWith(".json");
+            case ADOC -> lower.endsWith(".adoc");
+        };
+    }
+
     public static OutputFormat fromCliValue(String value) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException("Не указан формат вывода (--output-format)");

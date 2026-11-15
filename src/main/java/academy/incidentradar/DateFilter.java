@@ -23,7 +23,6 @@ public class DateFilter {
             return false;
         }
 
-
         if (to != null && logDate.isAfter(to)) {
             return false;
         }
