@@ -19,7 +19,7 @@ class DateFilterTest {
     @Test
     @DisplayName("Без --from и --to обрабатываются все записи")
     void noFilterKeepsEverything() {
-        DateFilter filter = new DateFilter(null, null);
+        DateFilter filter = new DateFilter((LocalDate) null, null);
         assertTrue(filter.test(sampleDate));
     }
 

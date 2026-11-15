@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 public class JsonReportFormatter implements ReportedFormater {
 
@@ -58,12 +59,12 @@ public class JsonReportFormatter implements ReportedFormater {
         sb.append("],\n");
     }
 
-    private void appendDateField(StringBuilder sb, String name, LocalDate date) {
+    private void appendDateField(StringBuilder sb, String name, Optional<LocalDate> date) {
         sb.append(INDENT_1).append('"').append(name).append("\": ");
-        if (date == null) {
+        if (date.isEmpty()) {
             sb.append("null");
         } else {
-            sb.append('"').append(escapeJson(date.toString())).append('"');
+            sb.append('"').append(escapeJson(date.get().toString())).append('"');
         }
         sb.append(",\n");
     }

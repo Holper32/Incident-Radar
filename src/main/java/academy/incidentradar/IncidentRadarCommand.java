@@ -1,28 +1,43 @@
 package academy.incidentradar;
 
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.ITypeConverter;
 import picocli.CommandLine.Option;
 
-@Command(name = "incident-radar", description = "CLI-утилита для анализа NGINX-логов", mixinStandardHelpOptions = true)
+@Command(
+    name = "incident-radar",
+    description = "CLI-утилита для анализа NGINX-логов",
+    mixinStandardHelpOptions = true)
 public class IncidentRadarCommand implements Callable<Integer> {
 
-    @Option(
-            names = {"-p", "--path"},
-            required = true,
-            description = "Файл, glob-маска или URL")
-    private String path;
+    private final LogAnalysisService analysisService;
+    private final ReportWriter reportWriter;
+    private final ReportFormatterFactory formatterFactory;
+    private final PrintStream out;
 
     @Option(
-            names = {"-f", "--output-format"},
-            description = "Формат вывода отчёта: json или markdown")
+        names = {"-p", "--path"},
+        required = true,
+        arity = "1..*",
+        description = "Файл, glob-маска или URL")
+    private List<String> paths = List.of();
+
+    @Option(
+        names = {"-f", "--output-format"},
+        converter = OutputFormatConverter.class,
+        description = "Формат вывода отчёта: json, markdown или adoc")
     private OutputFormat outputFormat;
 
     @Option(
-            names = {"-o", "--output-path"},
-            description = "Путь для сохранения отчёта")
+        names = {"-o", "--output-path"},
+        description = "Путь для сохранения отчёта (если не задан — вывод в stdout)")
     private Path outputPath;
 
     @Option(names = "--from", description = "Начало периода (например 2026-10-01)")
@@ -31,11 +46,44 @@ public class IncidentRadarCommand implements Callable<Integer> {
     @Option(names = "--to", description = "Конец периода (например 2026-10-31)")
     private LocalDate to;
 
+    @Option(names = "--compare-from", description = "Начало базового периода для сравнения")
+    private LocalDate compareFrom;
+
+    @Option(names = "--compare-to", description = "Конец базового периода для сравнения")
+    private LocalDate compareTo;
+
+    @Option(
+        names = "--compare-path",
+        arity = "1..*",
+        description = "Путь/маска/URL для базового периода (по умолчанию --path)")
+    private List<String> comparePaths = List.of();
+
     @SuppressWarnings("NullAway")
-    public IncidentRadarCommand() {}
+    public IncidentRadarCommand() {
+        this(
+            new LogAnalysisService(),
+            new ReportWriter(),
+            new ReportFormatterFactory(),
+            new PrintStream(System.out, true, StandardCharsets.UTF_8));
+    }
+
+    @SuppressWarnings("NullAway")
+    public IncidentRadarCommand(
+        LogAnalysisService analysisService,
+        ReportWriter reportWriter,
+        ReportFormatterFactory formatterFactory,
+        PrintStream out) {
+        this.analysisService = analysisService;
+        this.reportWriter = reportWriter;
+        this.formatterFactory = formatterFactory;
+        this.out = out;
+    }
 
     public String getPath() {
-        return path;
+        if (paths == null || paths.isEmpty()) {
+            return "";
+        }
+        return paths.get(0);
     }
 
     public OutputFormat getOutputFormat() {
@@ -58,30 +106,53 @@ public class IncidentRadarCommand implements Callable<Integer> {
     public Integer call() throws Exception {
         validateArguments();
 
-        LogReader logReader = new LogReader();
+        Optional<OutputFormat> requestedFormat = Optional.ofNullable(outputFormat);
+        Optional<Path> targetPath = Optional.ofNullable(outputPath);
+        OutputFormat effectiveFormat = formatterFactory.resolveFormat(requestedFormat, targetPath);
 
-        logReader.readLogs(path, line -> {});
+        if (targetPath.isPresent()) {
+            reportWriter.validateOutputPath(targetPath.get(), effectiveFormat);
+        }
+
+        List<String> safeComparePaths = comparePaths == null ? List.of() : comparePaths;
+
+        AnalysisRequest request = new AnalysisRequest(
+            paths,
+            Optional.ofNullable(from),
+            Optional.ofNullable(to),
+            Optional.ofNullable(compareFrom),
+            Optional.ofNullable(compareTo),
+            safeComparePaths);
+
+        AnalysisReport report = analysisService.analyze(request);
+        String formattedReport = formatterFactory.create(effectiveFormat).format(report);
+
+        if (targetPath.isPresent()) {
+            reportWriter.write(targetPath.get(), formattedReport);
+        } else {
+            out.print(formattedReport);
+        }
+
         return 0;
     }
 
     public void validateArguments() {
+        if (paths == null || paths.isEmpty()) {
+            throw new UserInputException("Не указан путь к логам (--path)");
+        }
         if (from != null && to != null && !from.isBefore(to)) {
             throw new UserInputException("Параметр --from должен быть строго меньше --to");
         }
+        if (compareFrom != null && compareTo != null && !compareFrom.isBefore(compareTo)) {
+            throw new UserInputException(
+                "Параметр --compare-from должен быть строго меньше --compare-to");
+        }
+    }
 
-        if (outputFormat != null && outputPath != null) {
-            String fileName = outputPath.getFileName().toString().toLowerCase();
-            boolean isValid =
-                    switch (outputFormat) {
-                        case MARKDOWN -> fileName.endsWith(".md") || fileName.endsWith(".markdown");
-                        case JSON -> fileName.endsWith(".json");
-                        case ADOC -> fileName.endsWith(".aboc");
-                    };
-
-            if (!isValid) {
-                throw new UserInputException(
-                        "Расширение файла " + fileName + " не соответствует формату " + outputFormat);
-            }
+    public static class OutputFormatConverter implements ITypeConverter<OutputFormat> {
+        @Override
+        public OutputFormat convert(String value) {
+            return OutputFormat.fromCliValue(value);
         }
     }
 }

@@ -5,12 +5,17 @@ import org.slf4j.LoggerFactory;
 import picocli.CommandLine;
 
 public final class CommandLineFactory {
-    private CommandLineFactory() {}
 
     private static final Logger LOG = LoggerFactory.getLogger(CommandLineFactory.class);
 
+    private CommandLineFactory() {}
+
     public static CommandLine create() {
-        return new CommandLine(new IncidentRadarCommand())
+        return create(new IncidentRadarCommand());
+    }
+
+    public static CommandLine create(IncidentRadarCommand command) {
+        return new CommandLine(command)
                 .setParameterExceptionHandler((ex, args) -> {
                     LOG.error("Ошибка аргументов: {}", ex.getMessage());
                     return 2;

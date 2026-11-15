@@ -6,6 +6,7 @@ import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class AdocReportFormatter implements ReportedFormater {
@@ -144,8 +145,8 @@ public class AdocReportFormatter implements ReportedFormater {
         return items.stream().map(item -> "`" + item + "`").collect(Collectors.joining(", "));
     }
 
-    private String formatDate(LocalDate date) {
-        return date == null ? EMPTY_VALUE : date.toString();
+    private String formatDate(Optional<LocalDate> date) {
+        return date.map(LocalDate::toString).orElse(EMPTY_VALUE);
     }
 
     private String capitalize(String value) {

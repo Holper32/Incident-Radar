@@ -11,8 +11,8 @@ import java.util.TreeMap;
 
 public record AnalysisReport(
         List<String> files,
-        LocalDate fromDate,
-        LocalDate toDate,
+        Optional<LocalDate> fromDate,
+        Optional<LocalDate> toDate,
         long totalRequests,
         double averageResponseSize,
         long maxResponseSize,
@@ -37,14 +37,14 @@ public record AnalysisReport(
     }
 
     public static AnalysisReport from(
-            List<String> files, LocalDate fromDate, LocalDate toDate, LogStatistics statistics) {
+            List<String> files, Optional<LocalDate> fromDate, Optional<LocalDate> toDate, LogStatistics statistics) {
         return from(files, fromDate, toDate, statistics, Optional.empty());
     }
 
     public static AnalysisReport from(
             List<String> files,
-            LocalDate fromDate,
-            LocalDate toDate,
+            Optional<LocalDate> fromDate,
+            Optional<LocalDate> toDate,
             LogStatistics statistics,
             Optional<PeriodComparison> comparison) {
         List<ResourceStat> top = statistics.getTopResources(DEFAULT_TOP_LIMIT).stream()
@@ -69,9 +69,8 @@ public record AnalysisReport(
     public record ResourceStat(String resource, long count) {}
 
     public record PeriodComparison(
-            List<String> baselineFiles,
-            LocalDate baselineFromDate,
-            LocalDate baselineToDate,
+            Optional<LocalDate> baselineFromDate,
+            Optional<LocalDate> baselineToDate,
             long baselineTotalRequests,
             long requestsDelta,
             double requestsDeltaPercent,
@@ -82,15 +81,10 @@ public record AnalysisReport(
             long baselineP95ResponseSize,
             long p95ResponseSizeDelta) {
 
-        public PeriodComparison {
-            baselineFiles = List.copyOf(baselineFiles);
-        }
-
         public static PeriodComparison between(
                 LogStatistics current,
-                List<String> baselineFiles,
-                LocalDate baselineFromDate,
-                LocalDate baselineToDate,
+                Optional<LocalDate> baselineFromDate,
+                Optional<LocalDate> baselineToDate,
                 LogStatistics baseline) {
             long baseReq = baseline.getTotalRequests();
             long currReq = current.getTotalRequests();
@@ -109,7 +103,6 @@ public record AnalysisReport(
             long p95Delta = current.getP95ResponseSize() - baseP95;
 
             return new PeriodComparison(
-                    baselineFiles,
                     baselineFromDate,
                     baselineToDate,
                     baseReq,

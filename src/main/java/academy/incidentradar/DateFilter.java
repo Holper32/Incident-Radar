@@ -2,14 +2,20 @@ package academy.incidentradar;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Optional;
 
 public class DateFilter {
-    private LocalDate from;
-    private LocalDate to;
+
+    private final Optional<LocalDate> from;
+    private final Optional<LocalDate> to;
 
     public DateFilter(LocalDate from, LocalDate to) {
-        this.to = to;
+        this(Optional.ofNullable(from), Optional.ofNullable(to));
+    }
+
+    public DateFilter(Optional<LocalDate> from, Optional<LocalDate> to) {
         this.from = from;
+        this.to = to;
     }
 
     public boolean test(OffsetDateTime dateTime) {
@@ -19,11 +25,11 @@ public class DateFilter {
 
         LocalDate logDate = dateTime.toLocalDate();
 
-        if (from != null && logDate.isBefore(from)) {
+        if (from.isPresent() && logDate.isBefore(from.get())) {
             return false;
         }
 
-        if (to != null && logDate.isAfter(to)) {
+        if (to.isPresent() && logDate.isAfter(to.get())) {
             return false;
         }
 
