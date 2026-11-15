@@ -11,10 +11,7 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.ITypeConverter;
 import picocli.CommandLine.Option;
 
-@Command(
-    name = "incident-radar",
-    description = "CLI-утилита для анализа NGINX-логов",
-    mixinStandardHelpOptions = true)
+@Command(name = "incident-radar", description = "CLI-утилита для анализа NGINX-логов", mixinStandardHelpOptions = true)
 public class IncidentRadarCommand implements Callable<Integer> {
 
     private final LogAnalysisService analysisService;
@@ -23,21 +20,21 @@ public class IncidentRadarCommand implements Callable<Integer> {
     private final PrintStream out;
 
     @Option(
-        names = {"-p", "--path"},
-        required = true,
-        arity = "1..*",
-        description = "Файл, glob-маска или URL")
+            names = {"-p", "--path"},
+            required = true,
+            arity = "1..*",
+            description = "Файл, glob-маска или URL")
     private List<String> paths = List.of();
 
     @Option(
-        names = {"-f", "--output-format"},
-        converter = OutputFormatConverter.class,
-        description = "Формат вывода отчёта: json, markdown или adoc")
+            names = {"-f", "--output-format"},
+            converter = OutputFormatConverter.class,
+            description = "Формат вывода отчёта: json, markdown или adoc")
     private OutputFormat outputFormat;
 
     @Option(
-        names = {"-o", "--output-path"},
-        description = "Путь для сохранения отчёта (если не задан — вывод в stdout)")
+            names = {"-o", "--output-path"},
+            description = "Путь для сохранения отчёта (если не задан — вывод в stdout)")
     private Path outputPath;
 
     @Option(names = "--from", description = "Начало периода (например 2026-10-01)")
@@ -53,26 +50,26 @@ public class IncidentRadarCommand implements Callable<Integer> {
     private LocalDate compareTo;
 
     @Option(
-        names = "--compare-path",
-        arity = "1..*",
-        description = "Путь/маска/URL для базового периода (по умолчанию --path)")
+            names = "--compare-path",
+            arity = "1..*",
+            description = "Путь/маска/URL для базового периода (по умолчанию --path)")
     private List<String> comparePaths = List.of();
 
     @SuppressWarnings("NullAway")
     public IncidentRadarCommand() {
         this(
-            new LogAnalysisService(),
-            new ReportWriter(),
-            new ReportFormatterFactory(),
-            new PrintStream(System.out, true, StandardCharsets.UTF_8));
+                new LogAnalysisService(),
+                new ReportWriter(),
+                new ReportFormatterFactory(),
+                new PrintStream(System.out, true, StandardCharsets.UTF_8));
     }
 
     @SuppressWarnings("NullAway")
     public IncidentRadarCommand(
-        LogAnalysisService analysisService,
-        ReportWriter reportWriter,
-        ReportFormatterFactory formatterFactory,
-        PrintStream out) {
+            LogAnalysisService analysisService,
+            ReportWriter reportWriter,
+            ReportFormatterFactory formatterFactory,
+            PrintStream out) {
         this.analysisService = analysisService;
         this.reportWriter = reportWriter;
         this.formatterFactory = formatterFactory;
@@ -117,12 +114,12 @@ public class IncidentRadarCommand implements Callable<Integer> {
         List<String> safeComparePaths = comparePaths == null ? List.of() : comparePaths;
 
         AnalysisRequest request = new AnalysisRequest(
-            paths,
-            Optional.ofNullable(from),
-            Optional.ofNullable(to),
-            Optional.ofNullable(compareFrom),
-            Optional.ofNullable(compareTo),
-            safeComparePaths);
+                paths,
+                Optional.ofNullable(from),
+                Optional.ofNullable(to),
+                Optional.ofNullable(compareFrom),
+                Optional.ofNullable(compareTo),
+                safeComparePaths);
 
         AnalysisReport report = analysisService.analyze(request);
         String formattedReport = formatterFactory.create(effectiveFormat).format(report);
@@ -144,8 +141,7 @@ public class IncidentRadarCommand implements Callable<Integer> {
             throw new UserInputException("Параметр --from должен быть строго меньше --to");
         }
         if (compareFrom != null && compareTo != null && !compareFrom.isBefore(compareTo)) {
-            throw new UserInputException(
-                "Параметр --compare-from должен быть строго меньше --compare-to");
+            throw new UserInputException("Параметр --compare-from должен быть строго меньше --compare-to");
         }
     }
 

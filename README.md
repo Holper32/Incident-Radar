@@ -96,3 +96,104 @@ $$\text{index} = \lceil 0.95 \times n \rceil - 1$$
 
 где $n$ — общее количество обработанных записей в отсортированном по возрастанию списке размеров ответов.
 
+## MR3: Генерация отчётов, коды возврата и бонусная функциональность
+
+### Что сделано
+* **Сквозной пайплайн анализа:** CLI-аргументы из `IncidentRadarCommand` упаковываются в `AnalysisRequest` и передаются в `LogAnalysisService`, который координирует потоковое чтение (`LogReader`), парсинг (`LogParser`), фильтрацию по датам (`DateFilter`) и расчёт статистики (`LogStatistics` → `AnalysisReport`).
+* **Генерация отчётов (`json` и `markdown`):** реализованы форматтеры `JsonReportFormatter` и `MarkdownReportedFormatter`. Выбор реализации вынесен в `ReportFormatterFactory` с автоопределением формата по расширению выходного файла, если флаг `--output-format` не задан.
+* **Безопасная запись на диск (`ReportWriter`):** отчёт сохраняется по пути `--output-path`; если файл уже существует или его расширение не соответствует выбранному формату, утилита завершается с ошибкой без перезаписи данных.
+* **Коды возврата (`CommandLineFactory`):**
+    * `0` — успешное выполнение;
+    * `1` — непредвиденная системная ошибка;
+    * `2` — некорректное использование CLI (ошибки флагов, `from >= to`, несуществующий файл/директория, недоступный URL, попытка перезаписи существующего отчёта).
+* **Тестирование и документация:** реализованы все 5 обязательных blackbox CLI-тестов в `ReportAndExitCodeTest` (плюс проверка на эталонных логах из `samples/logs/`) и обновлён `README.md`.
+
+#### Бонусы
+* **Формат AsciiDoc (`--output-format adoc`):** добавлен `AdocReportFormatter` для генерации отчётов в разметке AsciiDoc.
+* **Вывод в `stdout`:** при запуске без `--output-path` готовый отчёт печатается напрямую в стандартный поток вывода.
+* **Названия HTTP-кодов (`HttpStatusText`):** в Markdown и AsciiDoc отчётах рядом с кодом отображается его текстовое описание (`200 OK`, `404 Not Found`, `500 Internal Server Error`).
+* **Уникальные протоколы:** сбор и отображение списка используемых версий протокола (`HTTP/1.1` и др.).
+* **Распределение по дням недели:** подсчёт количества запросов по каждому дню недели (`MONDAY`–`SUNDAY`).
+* **Сравнение двух периодов:** поддержка флагов `--compare-from`, `--compare-to` и `--compare-path` с выводом абсолютных и процентных дельт по количеству запросов, среднему, максимальному и `p95` размеру ответа.
+
+---
+
+### Команды запуска и что делает каждая
+ 
+#### Генерация отчётов и форматы 
+
+* **Сохранение отчёта в JSON и сверка эталонных размеров:**
+  ```powershell
+  ./gradlew run --args="--path samples/logs/reference-sizes.log --output-format json --output-path build/report-sizes.json"
+  ```
+  Читает эталонный файл с 5 запросами, формирует JSON-отчёт и сохраняет его в `build/report-sizes.json` (ожидается `totalRequestsCount: 5`, `average: 300.00`, `max: 500`, `p95: 500`).
+
+* **Сохранение отчёта в Markdown и проверка названий HTTP-статусов:**
+  ```powershell
+  ./gradlew run --args="--path samples/logs/reference-codes.log --output-format markdown --output-path build/report-codes.md"
+  ```
+  Анализирует лог кодов ответа и записывает Markdown-таблицы в `build/report-codes.md` (в таблице отобразятся `200 OK`, `404 Not Found` и `500 Internal Server Error`).
+
+* **Сохранение отчёта в AsciiDoc (бонус):**
+  ```powershell
+  ./gradlew run --args="--path samples/logs/access-2025-03-01.log --output-format adoc --output-path build/report.adoc"
+  ```
+  Формирует отчёт в синтаксисе AsciiDoc (`====`, `|===`) и сохраняет его в `build/report.adoc`.
+
+* **Автоопределение формата по расширению файла:**
+  ```powershell
+  ./gradlew run --args="--path samples/logs/reference-codes.log --output-path build/auto.json"
+  ```
+  Запускается без флага `--output-format`: `ReportFormatterFactory` определяет формат JSON по расширению `.json` у выходного файла.
+
+* **Вывод отчёта в консоль `stdout` без сохранения на диск (бонус):**
+  ```powershell
+  ./gradlew run --args="--path samples/logs/access-2025-03-01.log"
+  ```
+  Не переданы ни `-f`, ни `-o` — утилита выбирает Markdown по умолчанию и выводит весь отчёт (включая уникальные протоколы и статистику по дням недели) напрямую в терминал.
+
+####  Glob-маски, фильтрация, сравнение периодов и URL
+
+* **Чтение по glob-маске `*` и сверка общей эталонной статистики:**
+  ```powershell
+  ./gradlew run --args="--path 'samples/logs/access-2025-03-0*.log' --output-format markdown"
+  ```
+  Объединяет `access-2025-03-01.log` и `access-2025-03-02.log` и выводит суммарную статистику в `stdout` (`3000` запросов, `average: 2363.94`, `max: 10891`, `p95: 5450`).
+
+* **Чтение по glob-маске `?` (один любой символ):**
+  ```powershell
+  ./gradlew run --args="--path 'samples/logs/access-2025-03-0?.log' --output-format json"
+  ```
+  Находит файлы, отличающиеся одним символом на месте `?`, и выводит JSON-отчёт по тем же 3000 запросам.
+
+* **Фильтрация записей по диапазону дат (`--from` и `--to`):**
+  ```powershell
+  ./gradlew run --args="--path 'samples/logs/access-*.log' --from 2025-03-02 --to 2025-03-02 --output-format markdown"
+  ```
+  Отбирает записи строго за 2 марта 2025 включительно (ожидается `1500` запросов из 3000).
+
+* **Сравнение двух периодов логов (бонус):**
+  ```powershell
+  ./gradlew run --args="--path 'samples/logs/access-*.log' --from 2025-03-02 --to 2025-03-02 --compare-from 2025-03-01 --compare-to 2025-03-01 --output-format markdown"
+  ```
+  Считает статистику за 2 марта, сравнивает её с базовым периодом за 1 марта и добавляет в отчёт блок с абсолютными и процентными дельтами.
+
+* **Обработка файла с повреждёнными строками:**
+  ```powershell
+  ./gradlew run --args="--path samples/logs/malformed.log --output-format markdown"
+  ```
+  Пропускает битые строки, печатая `WARN: skipped malformed log line` в лог, и строит отчёт по 7 валидным записям без падения.
+
+* **Потоковое чтение удалённого лога по HTTPS URL:**
+  ```powershell
+  ./gradlew run --args="--path http://localhost:8000/access-2025-03-01.log --output-format markdown"
+  ```
+  Скачивает лог построчно по сети без сохранения промежуточного файла на диск и формирует отчёт.
+
+#### Проверка ошибок и кода возврата `2`
+
+* **Защита от перезаписи существующего файла (запустить дважды подряд на один путь):**
+  ```powershell
+  ./gradlew run --args="--path samples/logs/reference-sizes.log --output-format json --output-path build/report-sizes.json"
+  ```
+  Проверяет, что `ReportWriter` отказывается перезаписывать существующий файл и возвращает код `2`.

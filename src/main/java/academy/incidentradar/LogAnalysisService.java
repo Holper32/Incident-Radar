@@ -31,10 +31,11 @@ public class LogAnalysisService {
         LogStatistics stats = new LogStatistics();
 
         List<String> readFiles = readAllSources(
-            request.paths(),
-            line -> logParser.parseLine(line)
-                .filter(record -> filter.test(record.timeLocal()))
-                .ifPresent(stats::processRecord));
+                request.paths(),
+                line -> logParser
+                        .parseLine(line)
+                        .filter(record -> filter.test(record.timeLocal()))
+                        .ifPresent(stats::processRecord));
 
         return AnalysisReport.from(readFiles, request.fromDate(), request.toDate(), stats);
     }
@@ -43,14 +44,10 @@ public class LogAnalysisService {
         DateFilter primaryFilter = new DateFilter(request.fromDate(), request.toDate());
         LogStatistics primaryStats = new LogStatistics();
 
-        DateFilter baselineFilter = new DateFilter(
-            request.compareFromDate(),
-            request.compareToDate());
+        DateFilter baselineFilter = new DateFilter(request.compareFromDate(), request.compareToDate());
         LogStatistics baselineStats = new LogStatistics();
 
-        List<String> baselineSources = request.comparePaths().isEmpty()
-            ? request.paths()
-            : request.comparePaths();
+        List<String> baselineSources = request.comparePaths().isEmpty() ? request.paths() : request.comparePaths();
         boolean sameSource = baselineSources.equals(request.paths());
 
         List<String> readFiles = readAllSources(request.paths(), line -> {
@@ -69,24 +66,18 @@ public class LogAnalysisService {
 
         if (!sameSource) {
             readAllSources(
-                baselineSources,
-                line -> logParser.parseLine(line)
-                    .filter(record -> baselineFilter.test(record.timeLocal()))
-                    .ifPresent(baselineStats::processRecord));
+                    baselineSources,
+                    line -> logParser
+                            .parseLine(line)
+                            .filter(record -> baselineFilter.test(record.timeLocal()))
+                            .ifPresent(baselineStats::processRecord));
         }
 
         AnalysisReport.PeriodComparison comparison = AnalysisReport.PeriodComparison.between(
-            primaryStats,
-            request.compareFromDate(),
-            request.compareToDate(),
-            baselineStats);
+                primaryStats, request.compareFromDate(), request.compareToDate(), baselineStats);
 
         return AnalysisReport.from(
-            readFiles,
-            request.fromDate(),
-            request.toDate(),
-            primaryStats,
-            Optional.of(comparison));
+                readFiles, request.fromDate(), request.toDate(), primaryStats, Optional.of(comparison));
     }
 
     private List<String> readAllSources(List<String> sources, Consumer<String> lineConsumer) {
