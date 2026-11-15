@@ -75,6 +75,7 @@ public class IncidentRadarCommand implements Callable<Integer> {
                     switch (outputFormat) {
                         case MARKDOWN -> fileName.endsWith(".md") || fileName.endsWith(".markdown");
                         case JSON -> fileName.endsWith(".json");
+                        case ADOC -> fileName.endsWith(".aboc");
                     };
 
             if (!isValid) {

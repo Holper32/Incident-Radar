@@ -23,7 +23,7 @@ public class DateFilter {
             return false;
         }
 
-        // Включительно: если logDate строго после to — отсекаем
+
         if (to != null && logDate.isAfter(to)) {
             return false;
         }
