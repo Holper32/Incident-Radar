@@ -45,7 +45,16 @@ public class LogReader {
     }
 
     private boolean isGlob(String path) {
-        return path.contains("*") || path.contains("?");
+        for (int i = 0; i < path.length(); i++) {
+            if (isGlobMetaChar(path.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isGlobMetaChar(char c) {
+        return c == '*' || c == '?' || c == '[' || c == '{';
     }
 
     private void readFromUrl(String url, Consumer<String> lineConsumer) {
@@ -137,8 +146,7 @@ public class LogReader {
     private Path resolveRoot(String globPattern) {
         int firstWildcard = -1;
         for (int i = 0; i < globPattern.length(); i++) {
-            char c = globPattern.charAt(i);
-            if (c == '*' || c == '?') {
+            if (isGlobMetaChar(globPattern.charAt(i))) {
                 firstWildcard = i;
                 break;
             }
@@ -152,6 +160,9 @@ public class LogReader {
         int lastSlash = Math.max(prefix.lastIndexOf('/'), prefix.lastIndexOf('\\'));
         if (lastSlash == -1) {
             return Paths.get(".");
+        }
+        if (lastSlash == 0) {
+            return Paths.get(prefix.substring(0, 1));
         }
 
         return Paths.get(prefix.substring(0, lastSlash));
