@@ -14,6 +14,7 @@ public class LogParser {
 
     private static final Logger LOGGER = Logger.getLogger(LogParser.class.getName());
 
+    private static final String MALFORMED_LINE_MSG = "WARN: skipped malformed log line";
     private static final DateTimeFormatter DATE_FORMATTER =
             DateTimeFormatter.ofPattern("dd/MMM/yyyy:HH:mm:ss Z", Locale.ENGLISH);
 
@@ -33,13 +34,13 @@ public class LogParser {
 
     public Optional<LogRecord> parseLine(String line) {
         if (line == null || line.isBlank()) {
-            LOGGER.log(Level.WARNING, "Пустая строка лога");
+            LOGGER.log(Level.WARNING, MALFORMED_LINE_MSG);
             return Optional.empty();
         }
 
         Matcher matcher = NGINX_LOG_PATTERN.matcher(line);
         if (!matcher.matches()) {
-            LOGGER.log(Level.WARNING, "Битая строка лога (не соответствует формату NGINX): {0}", line);
+            LOGGER.log(Level.WARNING, MALFORMED_LINE_MSG);
             return Optional.empty();
         }
 
@@ -67,7 +68,7 @@ public class LogParser {
                     httpReferer,
                     httpUserAgent));
         } catch (DateTimeParseException | NumberFormatException e) {
-            LOGGER.log(Level.WARNING, "Ошибка парсинга полей в строке: " + line, e);
+            LOGGER.log(Level.WARNING, MALFORMED_LINE_MSG);
             return Optional.empty();
         }
     }
