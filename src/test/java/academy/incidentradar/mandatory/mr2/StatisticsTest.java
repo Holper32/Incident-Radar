@@ -3,6 +3,7 @@ package academy.incidentradar.mandatory.mr2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import academy.incidentradar.LogParser;
+import academy.incidentradar.LogReader;
 import academy.incidentradar.LogRecord;
 import academy.incidentradar.LogStatistics;
 import java.io.IOException;
@@ -11,6 +12,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -23,16 +25,16 @@ class StatisticsTest {
 
     private LogRecord createDummyRecord(String resource, long bytes) {
         return new LogRecord(
-                "127.0.0.1",
-                "-",
-                OffsetDateTime.now(Clock.system(ZoneId.systemDefault())),
-                "GET",
-                resource,
-                "HTTP/1.1",
-                200,
-                bytes,
-                "-",
-                "-");
+            "127.0.0.1",
+            "-",
+            OffsetDateTime.now(Clock.system(ZoneId.systemDefault())),
+            "GET",
+            resource,
+            "HTTP/1.1",
+            200,
+            bytes,
+            "-",
+            "-");
     }
 
     @Test
@@ -52,29 +54,29 @@ class StatisticsTest {
 
     @Test
     @DisplayName("Top-10 ресурсов отсортирован по убыванию количества")
-    void topResourcesAreSortedDescending() {
+    void topResourcesAreSortedDescending() throws IOException {
+        LogReader reader = new LogReader();
+        LogParser parser = new LogParser();
         LogStatistics stats = new LogStatistics();
 
-        for (int i = 0; i < 3; i++) {
-            stats.processRecord(createDummyRecord("/res_1", 100));
-        }
+        reader.readLogs(
+            "samples/logs/access-2025-03-0*.log",
+            line -> parser.parseLine(line).ifPresent(stats::processRecord));
 
-        for (int i = 0; i < 5; i++) {
-            stats.processRecord(createDummyRecord("/res_2", 100));
-        }
+        List<Map.Entry<String, Long>> resources =stats.getTopResources(10);
+        List<Map.Entry<String, Long>> expected = List.of(
+            Map.entry("/api/v1/accounts", 581L),
+            Map.entry("/api/v1/cards", 489L),
+            Map.entry("/api/v1/payments", 405L),
+            Map.entry("/api/v1/transfers", 341L),
+            Map.entry("/downloads/product_1", 223L),
+            Map.entry("/downloads/product_2", 187L),
+            Map.entry("/api/v1/statements", 153L),
+            Map.entry("/health", 149L),
+            Map.entry("/api/v1/limits", 102L),
+            Map.entry("/static/app.js", 98L));
 
-        stats.processRecord(createDummyRecord("/res_3", 100));
-
-        var top = stats.getTopResources(10);
-
-        assertEquals("/res_2", top.get(0).getKey());
-        assertEquals(5L, top.get(0).getValue());
-
-        assertEquals("/res_1", top.get(1).getKey());
-        assertEquals(3L, top.get(1).getValue());
-
-        assertEquals("/res_3", top.get(2).getKey());
-        assertEquals(1L, top.get(2).getValue());
+        assertEquals(expected, resources);
     }
 
     @Test
