@@ -25,16 +25,16 @@ class StatisticsTest {
 
     private LogRecord createDummyRecord(String resource, long bytes) {
         return new LogRecord(
-            "127.0.0.1",
-            "-",
-            OffsetDateTime.now(Clock.system(ZoneId.systemDefault())),
-            "GET",
-            resource,
-            "HTTP/1.1",
-            200,
-            bytes,
-            "-",
-            "-");
+                "127.0.0.1",
+                "-",
+                OffsetDateTime.now(Clock.system(ZoneId.systemDefault())),
+                "GET",
+                resource,
+                "HTTP/1.1",
+                200,
+                bytes,
+                "-",
+                "-");
     }
 
     @Test
@@ -60,21 +60,21 @@ class StatisticsTest {
         LogStatistics stats = new LogStatistics();
 
         reader.readLogs(
-            "samples/logs/access-2025-03-0*.log",
-            line -> parser.parseLine(line).ifPresent(stats::processRecord));
+                "samples/logs/access-2025-03-0*.log",
+                line -> parser.parseLine(line).ifPresent(stats::processRecord));
 
-        List<Map.Entry<String, Long>> resources =stats.getTopResources(10);
+        List<Map.Entry<String, Long>> resources = stats.getTopResources(10);
         List<Map.Entry<String, Long>> expected = List.of(
-            Map.entry("/api/v1/accounts", 581L),
-            Map.entry("/api/v1/cards", 489L),
-            Map.entry("/api/v1/payments", 405L),
-            Map.entry("/api/v1/transfers", 341L),
-            Map.entry("/downloads/product_1", 223L),
-            Map.entry("/downloads/product_2", 187L),
-            Map.entry("/api/v1/statements", 153L),
-            Map.entry("/health", 149L),
-            Map.entry("/api/v1/limits", 102L),
-            Map.entry("/static/app.js", 98L));
+                Map.entry("/api/v1/accounts", 581L),
+                Map.entry("/api/v1/cards", 489L),
+                Map.entry("/api/v1/payments", 405L),
+                Map.entry("/api/v1/transfers", 341L),
+                Map.entry("/downloads/product_1", 223L),
+                Map.entry("/downloads/product_2", 187L),
+                Map.entry("/api/v1/statements", 153L),
+                Map.entry("/health", 149L),
+                Map.entry("/api/v1/limits", 102L),
+                Map.entry("/static/app.js", 98L));
 
         assertEquals(expected, resources);
     }
