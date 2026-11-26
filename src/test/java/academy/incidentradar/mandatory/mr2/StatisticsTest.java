@@ -2,10 +2,6 @@ package academy.incidentradar.mandatory.mr2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import academy.incidentradar.LogParser;
-import academy.incidentradar.LogReader;
-import academy.incidentradar.LogRecord;
-import academy.incidentradar.LogStatistics;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +12,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
+
+import academy.incidentradar.io.LogReader;
+import academy.incidentradar.model.LogRecord;
+import academy.incidentradar.service.LogParser;
+import academy.incidentradar.service.LogStatistics;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
