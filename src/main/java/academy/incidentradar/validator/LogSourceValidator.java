@@ -1,5 +1,6 @@
-package academy.incidentradar;
+package academy.incidentradar.validator;
 
+import academy.incidentradar.exception.UserInputException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -85,5 +86,13 @@ public class LogSourceValidator {
 
     private boolean isGlobMetaChar(char c) {
         return c == '*' || c == '?' || c == '[' || c == '{';
+    }
+
+    public String normalizeGlobPattern(String globPattern) {
+        String normalized = globPattern.replace('\\', '/');
+        if (normalized.startsWith("./")) {
+            return normalized.substring(2);
+        }
+        return normalized;
     }
 }
