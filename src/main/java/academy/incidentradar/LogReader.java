@@ -21,6 +21,7 @@ import java.util.stream.Stream;
 
 public class LogReader {
     private final HttpClient httpClient;
+    private final LogSourceValidator validator = new LogSourceValidator();
 
     public LogReader() {
         this(HttpClient.newHttpClient());
@@ -31,30 +32,13 @@ public class LogReader {
     }
 
     public void readLogs(String path, Consumer<String> lineConsumer) {
-        if (isUrl(path)) {
+        if (validator.isUrl(path)) {
             readFromUrl(path, lineConsumer);
-        } else if (isGlob(path)) {
+        } else if (validator.isGlob(path)) {
             readFromGlob(path, lineConsumer);
         } else {
             readFromFile(Paths.get(path), lineConsumer);
         }
-    }
-
-    private boolean isUrl(String path) {
-        return path.startsWith("http://") || path.startsWith("https://");
-    }
-
-    private boolean isGlob(String path) {
-        for (int i = 0; i < path.length(); i++) {
-            if (isGlobMetaChar(path.charAt(i))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean isGlobMetaChar(char c) {
-        return c == '*' || c == '?' || c == '[' || c == '{';
     }
 
     private void readFromUrl(String url, Consumer<String> lineConsumer) {
@@ -84,11 +68,7 @@ public class LogReader {
     }
 
     private void readFromFile(Path file, Consumer<String> lineConsumer) {
-        if (!Files.exists(file)) {
-            throw new UserInputException("Файл не существует: " + file);
-        }
-
-        validateExtension(file);
+        validator.validateFile(file);
 
         try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             String line;
@@ -101,10 +81,8 @@ public class LogReader {
     }
 
     private void readFromGlob(String globPattern, Consumer<String> lineConsumer) {
-        Path searchRoot = resolveRoot(globPattern);
-        if (!Files.exists(searchRoot)) {
-            throw new UserInputException("Базовая директория для поиска по маске не существует: " + searchRoot);
-        }
+        Path searchRoot = validator.resolveRoot(globPattern);
+        validator.validateGlobRoot(searchRoot);
 
         String normalizedGlob = globPattern.replace('\\', '/');
         PathMatcher matcher = FileSystems.getDefault().getPathMatcher("glob:" + normalizedGlob);
@@ -113,58 +91,16 @@ public class LogReader {
         try (Stream<Path> paths = Files.walk(searchRoot)) {
             matchedFiles = paths.filter(Files::isRegularFile)
                     .filter(matcher::matches)
-                    .filter(this::isSupportedExtension)
+                    .filter(validator::isSupportedExtension)
                     .toList();
         } catch (IOException e) {
             throw new RuntimeException("Ошибка сканирования директории: " + globPattern, e);
         }
 
-        if (matchedFiles.isEmpty()) {
-            throw new UserInputException("Не найдено подходящих лог-файлов по маске: " + globPattern);
-        }
+        validator.validateMatchedFiles(matchedFiles, globPattern);
 
         for (Path file : matchedFiles) {
             readFromFile(file, lineConsumer);
         }
-    }
-
-    private void validateExtension(Path file) {
-        if (!isSupportedExtension(file)) {
-            throw new UserInputException("Неподдерживаемое расширение файла: " + file);
-        }
-    }
-
-    private boolean isSupportedExtension(Path file) {
-        Path fileName = file.getFileName();
-        if (fileName == null) {
-            return false;
-        }
-        String name = fileName.toString();
-        return name.endsWith(".log") || name.endsWith(".txt");
-    }
-
-    private Path resolveRoot(String globPattern) {
-        int firstWildcard = -1;
-        for (int i = 0; i < globPattern.length(); i++) {
-            if (isGlobMetaChar(globPattern.charAt(i))) {
-                firstWildcard = i;
-                break;
-            }
-        }
-
-        if (firstWildcard == -1) {
-            return Paths.get(".");
-        }
-
-        String prefix = globPattern.substring(0, firstWildcard);
-        int lastSlash = Math.max(prefix.lastIndexOf('/'), prefix.lastIndexOf('\\'));
-        if (lastSlash == -1) {
-            return Paths.get(".");
-        }
-        if (lastSlash == 0) {
-            return Paths.get(prefix.substring(0, 1));
-        }
-
-        return Paths.get(prefix.substring(0, lastSlash));
     }
 }
